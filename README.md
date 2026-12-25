@@ -29,3 +29,11 @@ Run `node --test tests/stride.test.js` with Node.js 22 or later. No packages are
 - `dist/app.js` handles goals, check-ins, chat and backups.
 - `dist/development.js` renders skills, activity and weekly commitments.
 - `dist/review.js` calculates activity and migrates older plans.
+
+## Stride 2.1 · Data integrity and coaching
+
+Explicit topics take priority over general skill suggestions. For example, “How should I practice Python?” returns a Python exercise even if SQL is the only saved skill. “Help me build a skill” uses a saved exercise for a lower-confidence skill.
+
+Windows sharing the same browser storage refresh when another window saves. A stale edit is blocked and the latest plan is loaded. Review the changes and retry the edit. Browsers supporting Web Locks also serialize simultaneous writes. Other browsers use a snapshot comparison only. Refresh older windows before continuing after the upgrade.
+
+Restore checks for duplicate goal IDs and invalid or future activity dates before replacing the plan. Future goal deadlines remain valid. A rejected backup leaves the current plan in place. The chart, summary and coach use the same seven-day activity window.

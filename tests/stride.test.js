@@ -19,11 +19,11 @@ test('Rejects invalid confidence scores and malformed reviews', () => {
   assert.throws(()=>upgrade({skills:[{name:'SQL',level:10,practice:'Join',evidence:''}]}))
   assert.throws(()=>upgrade({reviews:[{}]}))
 })
-function harness(){
+function harness(storage){
   const elements = {}
   const context = vm.createContext({
-    document:{querySelector:s=>elements[s]??={},querySelectorAll:()=>[]},
-    localStorage:{getItem:()=>null,setItem:()=>{}}
+    document:{querySelector:s=>elements[s]??={reset(){}},querySelectorAll:()=>[]},
+    localStorage:storage||{getItem:()=>null,setItem:()=>{}}
   })
   const run = code=>vm.runInContext(code,context)
   for(const file of ['profile','review','development','app']){
@@ -46,4 +46,51 @@ test('Weekly review remembers commitments until completed',()=>{
   run('d.reviews=[{date:day(),win:"Learned",next:"Practice joins",done:false}]')
   assert.match(run('weeklyText()'),/Practice joins/)
   assert.doesNotMatch(run('toggleReview(0);weeklyText()'),/Practice joins/)
+})
+
+const {readBackup} = require('../dist/review')
+const backup = () => ({vision:'Demo',goals:[{id:1,title:'Practice',action:'Demo',target:2,due:'2027-03-01'}],logs:[{id:1,date:'2026-12-24',qty:1}],chat:[]})
+test('Restore rejects duplicate goal IDs before replacement',()=>{
+  const x=backup()
+  x.goals.push({...x.goals[0],title:'Second'})
+  assert.throws(()=>readBackup(x,'2026-12-24'),/duplicate/)
+})
+test('Today and future deadlines are valid, future and impossible check-ins are rejected',()=>{
+  const x=backup()
+  assert.equal(readBackup(x,'2026-12-24').logs.length,1)
+  for(const invalid of ['2026-12-25','2026-02-30','2026-2-1']){
+    x.logs[0].date=invalid
+    assert.throws(()=>readBackup(x,'2026-12-24'),/check-in/)
+  }
+})
+test('Old future-dated records do not inflate activity or completion',()=>{
+  const run=harness()
+  run('d.logs=[{id:1,date:day(1),qty:5},{id:1,date:day(),qty:1},{id:1,date:day(-6),qty:1}]')
+  assert.equal(run('week()'),2)
+  assert.equal(run('total(d.goals[0])'),2)
+  assert.match(run('weeklyText()'),/^2 check-ins/)
+  assert.match(run('answer("progress")'),/^2 check-ins/)
+})
+test('Explicit topics win over unrelated saved skills and single-letter substrings',()=>{
+  const run=harness()
+  run('d.skills=[{name:"R",level:1,practice:"Use ggplot"},{name:"SQL",level:2,practice:"Join orders"}]')
+  for(const q of ['How should I practice Python?', 'Practice Power BI','Practice Java','Practice Tableau','Practice Rust']){
+    const response=run('answer('+JSON.stringify(q)+')')
+    assert.doesNotMatch(response,/Join orders|ggplot/)
+    assert.match(response,new RegExp(q.replace(/^.*practice /i,'').replace('?',''),'i'))
+  }
+  assert.match(run('answer("Practice SQL")'),/Join orders/)
+  assert.match(run('answer("Help me build a skill")'),/ggplot/)
+})
+test('An intervening write wins over a stale plan',()=>{
+  let state=null
+  const storage={getItem:()=>state,setItem:(_,v)=>{state=v}}
+  const a=harness(storage), b=harness(storage)
+  a('d.vision="First";save()')
+  b('d.vision="Stale";save()')
+  assert.equal(JSON.parse(state).vision,'First')
+  assert.equal(b('d.vision'),'First')
+  b('send("progress")')
+  assert.equal(JSON.parse(state).vision,'First')
+  assert.equal(JSON.parse(state).chat.length,2)
 })
