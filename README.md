@@ -1,10 +1,36 @@
-# Stride · Career development coach
+# Stride AI Career Coach
 
-Stride helps turn a career vision into measurable goals, skill practice and a weekly review. It runs in a browser without a build step, account or API key.
+**[Try the interactive demo](https://stride-career-demo.gratefulbuttercup4.chatgpt.site)** · [James E. Norwood Jr.](https://github.com/jamesno) · JavaScript, HTML and CSS
+
+Stride helps people turn a career goal into a weekly practice plan. Log an accomplishment, record what got in the way and see how many steps remain. The coach suggests a next action based on deadlines and saved skills.
+
+![Stride overview showing three of five applications, one of two case studies and six of eight SQL sessions](docs/overview.jpg)
+
+## Try it in one minute
+
+1. Open the demo and select **Log** beside **Complete SQL practice sessions**. Save one unit. The total advances from 6 to 7 of 8.
+2. Open **Progress**. The weekly total increases from 8 to 9 check-ins. The active-day count stays at 5 because the sample already includes a check-in today.
+3. Ask **How should I practice Python?** The coach offers a Python exercise even though the sample profile lists SQL and data storytelling.
+4. Choose **Reset demo** to restore the fictional starting records. Changes are local to your browser.
+
+![Weekly review showing daily check-ins, a mock interview commitment and progress totals](docs/progress.jpg)
+
+## How Stride measures progress
+
+| Measure | Calculation |
+| --- | --- |
+| Goal progress | Sum completed units for each goal ID, excluding future records. |
+| Weekly activity | Count entries from today and the six preceding local calendar days. A zero-unit reflection counts as activity. |
+| Active days | Count distinct days with at least one entry in the current window. |
+| Prior week | Compare with the immediately preceding seven days. |
+
+The default coach uses topic matching and local rules. Supported browsers can also run an optional on-device language model. No sign-in, server-side AI service or API key is required.
 
 ## Run locally
 
 From the directory containing this README, run `python -m http.server 8000 --bind 127.0.0.1 --directory dist` and visit http://127.0.0.1:8000/. Use a consistent browser profile, host and port to keep access to local data.
+
+To reproduce the populated demo, run `node scripts/demo.mjs` from the repository root and serve the generated `demo` directory instead of `dist`. The demo uses a separate storage key.
 
 ## A five-minute walkthrough
 
